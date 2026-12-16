@@ -52,6 +52,16 @@ jobs:
           cp index.html _site/
           cp -r assets _site/
           cp data/dashboard.json _site/data/
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          index = Path("_site/index.html")
+          html = index.read_text()
+          for asset in ("assets/dashboard.js", "assets/style.css"):
+              digest = hashlib.sha256(Path("_site", asset).read_bytes()).hexdigest()[:16]
+              html = html.replace(f'"./{asset}"', f'"./{asset}?v={digest}"')
+          index.write_text(html)
+          PY
       - name: Upload
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:

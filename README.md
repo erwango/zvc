@@ -98,7 +98,9 @@ GitHub schedules are best effort; after prolonged repository inactivity a schedu
 can require re-enabling.
 
 Only `index.html`, `assets/` and aggregate JSON are deployed. Chart.js is pinned to 4.4.8
-and loaded from a CDN. No GitHub token is sent to browsers.
+and loaded from a CDN. Deployment adds content hashes to local asset URLs so refreshed
+pages do not reuse JavaScript or styles from an older deployment.
+No GitHub token is sent to browsers.
 
 ## License
 
