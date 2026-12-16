@@ -1,0 +1,273 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Erwan Gouriou
+SPDX-License-Identifier: Apache-2.0
+-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10233f">
+  <meta name="description" content="Explore vendor contribution activity in the Zephyr Project since 2022.">
+  <title>Zephyr Vendor Contributions</title>
+  <link rel="stylesheet" href="./assets/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <script defer src="./assets/dashboard.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="Zephyr vendor contributions home">
+        <span class="brand-mark" aria-hidden="true">Z</span>
+        <span class="brand-copy">
+          <strong>Zephyr Project</strong>
+          <span>Vendor contribution dashboard</span>
+        </span>
+      </a>
+      <a class="workflow-link" href="https://github.com/erwango/zephyr-vendor-dashboard/actions/workflows/refresh.yml">
+        <span class="workflow-label">Public data refresh</span>
+        <img
+          src="https://github.com/erwango/zephyr-vendor-dashboard/actions/workflows/refresh.yml/badge.svg"
+          alt="Refresh workflow status"
+          width="125"
+          height="20">
+      </a>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro">
+      <div>
+        <h1>Vendor contribution trends</h1>
+      </div>
+      <div class="source-meta" aria-label="Dataset source">
+        <span class="meta-label">Last refreshed</span>
+        <strong id="updated-at">Loading…</strong>
+        <span class="meta-label revision-label">Upstream revision</span>
+        <a id="revision-link" href="https://github.com/zephyrproject-rtos/zephyr" rel="noopener noreferrer">
+          Loading…
+        </a>
+      </div>
+    </section>
+
+    <div id="data-message" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <section class="filters card" aria-labelledby="filters-heading">
+      <div class="section-heading filter-heading">
+        <div>
+          <h2 id="filters-heading">Filters</h2>
+        </div>
+        <button id="download-csv" class="button button-secondary" type="button" disabled>
+          <span aria-hidden="true">↓</span> Download CSV
+        </button>
+      </div>
+      <div class="filter-grid">
+        <fieldset class="control-group quarter-controls">
+          <legend>Quarter range</legend>
+          <label for="quarter-from">From</label>
+          <select id="quarter-from" disabled></select>
+          <label for="quarter-to">To</label>
+          <select id="quarter-to" disabled></select>
+        </fieldset>
+        <details class="vendor-control">
+          <summary>Vendors <span id="vendor-selection-count" class="range-label">Loading…</span></summary>
+          <fieldset class="control-group">
+            <legend>Choose vendors</legend>
+            <div class="vendor-actions">
+              <button id="select-all-vendors" class="vendor-action" type="button" disabled>Select all</button>
+              <button id="clear-vendors" class="vendor-action" type="button" disabled>Clear all</button>
+            </div>
+            <div id="vendor-options" class="vendor-options">
+              <span class="loading-copy">Loading vendors…</span>
+            </div>
+          </fieldset>
+        </details>
+      </div>
+      <p id="quarter-note" class="context-note filter-note">
+        The current UTC quarter is partial and should not be compared as a completed quarter.
+      </p>
+    </section>
+
+    <div class="tabs" role="tablist" aria-label="Contribution views">
+      <button id="activity-tab" class="tab-button" type="button" role="tab"
+        aria-selected="true" aria-controls="activity-panel" tabindex="0">
+        Vendor activity
+      </button>
+      <button id="platform-tab" class="tab-button" type="button" role="tab"
+        aria-selected="false" aria-controls="platform-panel" tabindex="-1">
+        Platform contributions
+      </button>
+    </div>
+
+    <section id="activity-panel" class="tab-panel" role="tabpanel"
+      aria-labelledby="activity-tab">
+      <div class="panel-topline">
+        <div>
+          <h2>Contribution trends</h2>
+        </div>
+        <div class="segmented-control" role="group" aria-label="Activity display options">
+          <fieldset class="segmented-fieldset">
+            <legend>Time view</legend>
+            <label><input type="radio" name="activity-time" value="quarterly" checked> Quarterly</label>
+            <label><input type="radio" name="activity-time" value="cumulative"> Cumulative</label>
+          </fieldset>
+          <fieldset class="segmented-fieldset">
+            <legend>Values</legend>
+            <label><input type="radio" name="activity-scale" value="absolute" checked> Absolute</label>
+            <label><input type="radio" name="activity-scale" value="share"> Share</label>
+          </fieldset>
+        </div>
+      </div>
+
+      <div id="activity-charts" class="chart-grid">
+        <article class="chart-card card">
+          <h3>Contributors</h3>
+          <p class="chart-description">Canonical author email identities, not guaranteed unique people; shares show vendor participation.</p>
+          <div class="chart-wrap"><canvas id="contributors-chart" role="img"
+            aria-label="Quarterly contributors by vendor"></canvas></div>
+          <p id="contributors-empty" class="empty-state" hidden></p>
+        </article>
+        <article class="chart-card card">
+          <h3>Commits</h3>
+          <p class="chart-description">Commits attributed to each vendor.</p>
+          <div class="chart-wrap"><canvas id="commits-chart" role="img"
+            aria-label="Quarterly commits by vendor"></canvas></div>
+          <p id="commits-empty" class="empty-state" hidden></p>
+        </article>
+        <article class="chart-card card">
+          <h3>Merged pull requests</h3>
+          <p class="chart-description">Merged pull requests attributed to each vendor.</p>
+          <p id="activity-pr-coverage" class="context-note pr-coverage">
+            PR counts are a lower bound. Loading coverage…
+          </p>
+          <p id="activity-pr-pending" class="context-note pr-coverage" role="status" hidden></p>
+          <div class="chart-wrap"><canvas id="prs-chart" role="img"
+            aria-label="Quarterly merged pull requests by vendor"></canvas></div>
+          <p id="prs-empty" class="empty-state" hidden></p>
+        </article>
+      </div>
+
+      <details class="table-section card">
+        <summary>
+          Period totals by vendor
+          <span id="table-range" class="range-label"></span>
+        </summary>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" aria-sort="ascending"><button type="button" class="sort-button" data-sort="vendor">Vendor <span aria-hidden="true">↑</span></button></th>
+                <th scope="col"><button type="button" class="sort-button" data-sort="contributors">Contributors <span aria-hidden="true">↕</span></button></th>
+                <th scope="col"><button type="button" class="sort-button" data-sort="commits">Commits <span aria-hidden="true">↕</span></button></th>
+                <th scope="col"><button type="button" class="sort-button" data-sort="prs">Merged PRs <span aria-hidden="true">↕</span></button></th>
+              </tr>
+            </thead>
+            <tbody id="activity-table-body">
+              <tr><td colspan="4" class="table-empty">Waiting for dashboard data…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section id="platform-panel" class="tab-panel" role="tabpanel"
+      aria-labelledby="platform-tab" hidden>
+      <div class="panel-topline">
+        <div>
+          <p class="eyebrow">Platform contributions</p>
+          <h2>Who contributes to vendor platforms?</h2>
+        </div>
+        <div class="segmented-control" role="group" aria-label="Platform display options">
+          <fieldset class="segmented-fieldset">
+            <legend>Measure</legend>
+            <label><input type="radio" name="platform-metric" value="commits" checked> Commits</label>
+            <label><input type="radio" name="platform-metric" value="prs"> Merged PRs</label>
+          </fieldset>
+          <fieldset class="segmented-fieldset">
+            <legend>Values</legend>
+            <label><input type="radio" name="platform-scale" value="absolute" checked> Absolute</label>
+            <label><input type="radio" name="platform-scale" value="share"> 100% share</label>
+          </fieldset>
+        </div>
+      </div>
+
+      <div class="scope-row">
+        <fieldset class="scope-control">
+          <legend>Platform scope</legend>
+          <label><input type="radio" name="platform-scope" value="mcu" checked> MCU-focused</label>
+          <label><input type="radio" name="platform-scope" value="all"> All platforms</label>
+        </fieldset>
+        <p class="context-note">
+          MCU-focused excludes only areas explicitly mapped as MPU. Legacy or broad area
+          labels may still include MPUs; see the area mapping below.
+        </p>
+      </div>
+
+      <p class="context-note platform-caveat">
+        Amounts with unknown affiliation are excluded from both series and shown separately
+        below. A merged pull request with a mixed platform footprint may count in both the
+        vendor and external series.
+      </p>
+      <p id="platform-pr-coverage" class="context-note pr-coverage">
+        PR counts are a lower bound. Loading coverage…
+      </p>
+      <p id="platform-pr-pending" class="context-note pr-coverage" role="status" hidden></p>
+
+      <p id="platform-coverage-note" class="notice" role="status">
+        Loading historical platform classification coverage…
+      </p>
+
+      <div id="platform-range-coverage" class="notice" role="status">
+        Loading selected-range platform history coverage…
+      </div>
+
+      <article class="platform-chart-card card">
+        <div class="section-heading">
+          <div>
+            <h3 id="platform-chart-heading">Commits by platform vendor</h3>
+            <p class="chart-description">Vendor-owned and external activity by quarter.</p>
+          </div>
+        </div>
+        <div id="platform-legend" class="platform-legend" aria-label="Platform chart legend"></div>
+        <div class="platform-chart-scroll" role="region" aria-label="Scrollable platform chart" tabindex="0">
+          <div class="chart-wrap platform-chart-wrap"><canvas id="platform-chart" role="img"
+            aria-label="Stacked platform contributions by quarter"></canvas></div>
+        </div>
+        <p id="platform-empty" class="empty-state" hidden></p>
+      </article>
+
+      <section class="coverage-grid" aria-label="Platform contribution notes">
+        <article class="coverage-card card">
+          <p class="eyebrow">Not classified</p>
+          <h3 id="unknown-total">—</h3>
+          <p id="unknown-description">Unknown contribution amounts in the selected range.</p>
+        </article>
+        <article class="coverage-card card">
+          <p class="eyebrow">Area mapping</p>
+          <div id="area-mapping" class="area-mapping">
+            <span class="loading-copy">Loading area mappings…</span>
+          </div>
+        </article>
+      </section>
+    </section>
+
+    <details class="methodology card">
+      <summary>Methodology and coverage</summary>
+      <div class="methodology-content">
+        <ul id="methodology-list">
+          <li>Loading methodology…</li>
+        </ul>
+        <div id="coverage-summary" class="coverage-summary"></div>
+        <div id="invalid-snapshots" class="coverage-snapshots"></div>
+      </div>
+    </details>
+
+    <footer class="page-footer">
+      <span>Unofficial community dashboard · Source: Zephyr upstream repository history</span>
+      <a href="https://github.com/zephyrproject-rtos/zephyr" rel="noopener noreferrer">
+        zephyrproject-rtos/zephyr
+      </a>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "vendors": [
+    {"id": "st", "name": "STMicroelectronics", "color": "#087e8b", "domains": ["st.com", "stmicroelectronics.com"], "areas": ["^STM32 Platforms"]},
+    {"id": "nxp", "name": "NXP", "color": "#db9c12", "domains": ["nxp.com", "freescale.com"], "areas": ["^NXP Platform"]},
+    {"id": "infineon", "name": "Infineon", "color": "#bb3865", "domains": ["infineon.com", "cypress.com"], "areas": ["^Infineon .*Platforms$", "^Infineon Platforms$", "^Cypress .*Platforms$"]},
+    {"id": "ti", "name": "Texas Instruments", "color": "#c84035", "domains": ["ti.com"], "areas": ["^TI .*Platforms$", "^TI Sensors$", "^Texas Instruments"]},
+    {"id": "nordic", "name": "Nordic Semiconductor", "color": "#2275bf", "domains": ["nordicsemi.no", "nordicsemi.com"], "areas": ["^nRF .*Platforms$", "^nRF Platforms$", "^nRF(52)? BSIM$", "^Nordic .*Platforms$"]},
+    {"id": "renesas", "name": "Renesas", "color": "#7258b5", "domains": ["renesas.com", "diasemi.com", "dialog-semiconductor.com", "idt.com"], "areas": ["^Renesas .*Platform", "^Dialog .*Platform"]},
+    {"id": "silabs", "name": "Silicon Labs", "color": "#d35d24", "domains": ["silabs.com"], "areas": ["^Silabs .*Platforms$", "^Silabs Platforms$", "^Silicon Labs .*Platforms$"]},
+    {"id": "espressif", "name": "Espressif", "color": "#ad4b46", "domains": ["espressif.com", "espressif.com.cn"], "areas": ["^Espressif Platforms$", "^ESP32 Platforms$"]},
+    {"id": "microchip", "name": "Microchip", "color": "#638327", "domains": ["microchip.com", "atmel.com"], "areas": ["^Microchip .*Platforms$", "^Microchip Platforms$", "^Atmel .*Platforms$", "^Atmel Platforms$"]},
+    {"id": "adi", "name": "Analog Devices", "color": "#48738b", "domains": ["analog.com", "maximintegrated.com"], "areas": ["^ADI Platforms$", "^Analog Devices .*Platforms$", "^Maxim .*Platforms$", "^Maxim Platforms$"]}
+  ],
+  "mpu_areas": ["\\bMPU\\b", "\\bR-Car\\b", "\\bRZ\\b", "^TI K3 Platforms$"],
+  "identity_aliases": {}
+}

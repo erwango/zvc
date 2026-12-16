@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Erwan Gouriou
+# SPDX-License-Identifier: Apache-2.0
+
+[project]
+name = "zephyr-vendor-dashboard"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["PyYAML==6.0.3"]
+
+[tool.setuptools.packages.find]
+include = ["collector*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
