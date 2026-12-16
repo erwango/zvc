@@ -226,6 +226,7 @@
           labels: { color: "#43566c", boxWidth: 10, boxHeight: 10, usePointStyle: true, padding: 14 },
         },
         tooltip: {
+          itemSort: (first, second) => second.parsed.y - first.parsed.y,
           callbacks: {
             label(context) {
               const value = context.parsed.y;
