@@ -729,6 +729,40 @@ th:not(:first-child) {
   margin-bottom: 6px;
 }
 
+.grouped-chart-tooltip {
+  z-index: 1000;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px;
+  border: 1px solid #43566c;
+  border-radius: 8px;
+  color: #fff;
+  background: #10233f;
+  box-shadow: 0 4px 16px #10233f33;
+  font-size: .8rem;
+  pointer-events: none;
+}
+
+.grouped-chart-tooltip table {
+  width: auto;
+  margin-top: 6px;
+  border-collapse: collapse;
+}
+
+.grouped-chart-tooltip th,
+.grouped-chart-tooltip td {
+  padding: 4px 7px;
+  border-bottom: 1px solid #ffffff26;
+  color: #fff;
+  background: transparent;
+  font-size: inherit;
+  text-align: right;
+  white-space: normal;
+}
+
+.grouped-chart-tooltip th:first-child {
+  text-align: left;
+}
+
 .platform-legend {
   display: flex;
   flex-wrap: wrap;

@@ -255,6 +255,93 @@
     }
   }
 
+  function hideGroupedTooltip() {
+    const tooltip = byId("grouped-chart-tooltip");
+    if (tooltip) {
+      tooltip.hidden = true;
+    }
+  }
+
+  function groupedTooltipOptions(quarters, vendors, categories, getCounts) {
+    return {
+      enabled: false,
+      external({ chart, tooltip }) {
+        if (tooltip.opacity === 0 || !tooltip.dataPoints?.length) {
+          hideGroupedTooltip();
+          return;
+        }
+        let popup = byId("grouped-chart-tooltip");
+        if (!popup) {
+          popup = element("div", "grouped-chart-tooltip");
+          popup.id = "grouped-chart-tooltip";
+          popup.setAttribute("role", "tooltip");
+        }
+        document.body.append(popup);
+        popup.hidden = false;
+        popup.style.position = "fixed";
+        popup.style.left = "0px";
+        popup.style.top = "0px";
+        const quarter = quarters[tooltip.dataPoints[0].dataIndex];
+        const visible = new Set(tooltip.dataPoints.map((item) => Math.floor(item.datasetIndex / 2)));
+        const records = vendors.flatMap((vendor, index) => {
+          const counts = visible.has(index) ? getCounts(quarter, vendor.id) : null;
+          return counts ? [{
+            vendor, counts, total: categories.reduce((sum, [key]) => sum + counts[key], 0),
+          }] : [];
+        }).sort((first, second) =>
+          second.total - first.total || first.vendor.name.localeCompare(second.vendor.name));
+        const table = element("table");
+        const header = element("tr");
+        for (const title of ["Vendor", ...categories.map(([, title]) => title), "Total"]) {
+          const cell = element("th", "", title);
+          cell.scope = "col";
+          header.append(cell);
+        }
+        const head = element("thead");
+        head.append(header);
+        const body = element("tbody");
+        for (const { vendor, counts, total } of records) {
+          const row = element("tr");
+          const name = element("th", "", vendor.name);
+          name.scope = "row";
+          name.style.borderLeft = `3px solid ${safeColor(vendor.color)}`;
+          row.append(name);
+          for (const value of [...categories.map(([key]) => counts[key]), total]) {
+            row.append(element("td", "", numberFormat.format(value)));
+          }
+          body.append(row);
+        }
+        table.append(head, body);
+        popup.replaceChildren(element("strong", "", quarter), table);
+
+        const rect = chart.canvas.getBoundingClientRect();
+        const scale = rect.width / chart.width;
+        const bars = tooltip.dataPoints.map((item) =>
+          chart.getDatasetMeta(item.datasetIndex).data[item.dataIndex]);
+        const left = rect.left + Math.min(...bars.map((bar) => bar.x - bar.width / 2)) * scale;
+        const right = rect.left + Math.max(...bars.map((bar) => bar.x + bar.width / 2)) * scale;
+        const gap = 12;
+        const width = popup.getBoundingClientRect().width;
+        const viewportWidth = document.documentElement.clientWidth;
+        const viewportHeight = document.documentElement.clientHeight;
+        if (right + gap + width <= viewportWidth - gap) {
+          popup.style.left = `${Math.max(gap, right + gap)}px`;
+        } else if (left - gap - width >= gap) {
+          popup.style.left = `${Math.min(viewportWidth - width - gap, left - gap - width)}px`;
+        } else {
+          chart.canvas.closest(".platform-chart-scroll").after(popup);
+          popup.style.position = "static";
+          return;
+        }
+        const height = popup.getBoundingClientRect().height;
+        const anchorY = rect.top + tooltip.caretY * rect.height / chart.height;
+        popup.style.top = `${Math.max(gap, Math.min(
+          viewportHeight - height - gap, anchorY - height / 2,
+        ))}px`;
+      },
+    };
+  }
+
   function showChartEmpty(id, text, isEmpty) {
     const canvas = byId(`${id}-chart`);
     const empty = byId(`${id}-empty`);
@@ -315,6 +402,7 @@
     if (!state.data) {
       return;
     }
+    hideGroupedTooltip();
     const quarters = selectedRange();
     const vendors = selectedVendors();
     renderActivityChart("contributors", "Contributors", "contributors-chart", quarters, vendors);
@@ -362,13 +450,10 @@
     })));
     const options = chartOptions("Contributors", false, true);
     options.plugins.legend.display = false;
-    options.plugins.tooltip.callbacks.label = (context) => {
-      const vendor = vendors[Math.floor(context.datasetIndex / 2)];
-      const category = context.datasetIndex % 2 === 0 ? "active" : "seldom";
-      const row = rowFor(quarters[context.dataIndex], vendor.id);
-      return `${context.dataset.label}: ${numberFormat.format(row.contributor_activity[category])}` +
-        ` of ${numberFormat.format(row.contributors)} contributors`;
-    };
+    options.plugins.tooltip = groupedTooltipOptions(
+      quarters, vendors, [["active", "Active"], ["seldom", "Seldom"]],
+      (quarter, vendorId) => rowFor(quarter, vendorId).contributor_activity,
+    );
     createOrUpdateChart("contributor-activity-chart", "contributor-activity-chart", {
       type: "bar", data: { labels: quarters, datasets }, options,
     });
@@ -504,6 +589,7 @@
     if (!state.data) {
       return;
     }
+    hideGroupedTooltip();
     const quarters = selectedRange();
     const vendors = selectedVendors();
     const metric = document.querySelector('input[name="platform-metric"]:checked').value;
@@ -578,6 +664,10 @@
 
     const options = chartOptions(metricLabel, false, true);
     options.plugins.legend.display = false;
+    options.plugins.tooltip = groupedTooltipOptions(
+      quarters, vendors, [["vendor", "Own vendor"], ["external", "External"]],
+      (quarter, vendorId) => platformData(quarter, vendorId, scope, metric),
+    );
     createOrUpdateChart("platform-chart", "platform-chart", {
       type: "bar",
       data: { labels: quarters, datasets },
@@ -613,9 +703,11 @@
         if (!area || typeof area.name !== "string") {
           continue;
         }
-        const excluded = scope === "mcu" && area.mpu === true;
+        if (scope === "mcu" && area.mpu === true) {
+          continue;
+        }
         const chip = element("span", `area-chip${area.mpu === true ? " is-mpu" : ""}`,
-          `${vendor.name}: ${area.name}${area.mpu === true ? ` · MPU${excluded ? " (excluded)" : ""}` : ""}`);
+          `${vendor.name}: ${area.name}${area.mpu === true ? " · MPU" : ""}`);
         container.append(chip);
         shown += 1;
       }
@@ -782,6 +874,7 @@
   }
 
   function switchTab(tabName, focus = false) {
+    hideGroupedTooltip();
     state.activeTab = tabName;
     const isActivity = tabName === "activity";
     byId("activity-tab").setAttribute("aria-selected", String(isActivity));
@@ -872,6 +965,8 @@
   }
 
   function installEvents() {
+    document.addEventListener("scroll", hideGroupedTooltip, true);
+    window.addEventListener("resize", hideGroupedTooltip);
     for (const [id, checked] of [["select-all-vendors", true], ["clear-vendors", false]]) {
       byId(id).addEventListener("click", () => {
         vendorOptions.querySelectorAll('input[type="checkbox"]').forEach((input) => {

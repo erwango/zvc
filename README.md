@@ -38,6 +38,10 @@ contributor counts, not percentages; hover tooltips include the total contributo
 Quarters with no contributors have no bar. The partial current quarter may understate
 the number reaching 10 commits.
 
+Contributor activity and platform chart tooltips keep both categories on one vendor
+row, sorted by decreasing vendor total. Popups sit beside the hovered quarter;
+on narrow screens they appear below the chart instead of covering its bars.
+
 Only upstream `main` is measured: no forks, stable branches or separate HAL repositories.
 Merge commits are excluded. Quarters use UTC committer timestamps for commits and
 `mergedAt` for PRs. The current quarter is incomplete.
@@ -54,7 +58,8 @@ an applicable filter existed.
 
 The MCU-focused view excludes explicitly named MPU, R-Car, RZ and TI K3 areas.
 Legacy areas combining MCU and MPU code remain mixed; it is not a strict MCU-only filter.
-The all-platform view includes all mapped areas. The page lists historical area mappings.
+The all-platform view includes all mapped areas. The area mapping card lists only historical
+areas included in the selected scope and vendors.
 
 Zephyr's linear rebase merges are resolved from each PR's merge endpoint and commit
 count. Ambiguous ranges are verified against GitHub's per-commit PR associations,
@@ -79,6 +84,7 @@ python -m venv .venv
 . .venv/bin/activate
 python -m pip install .
 python -m unittest discover -s tests
+node --test tests/dashboard.test.cjs
 python -m collector.collect --repo /path/to/zephyr --ref origin/main
 python -m http.server 8000 --bind 127.0.0.1
 ```
