@@ -510,14 +510,6 @@
       const counts = dataByVendor.get(vendor.id);
       const own = counts.map((item) => item ? item.vendor : null);
       const external = counts.map((item) => item ? item.external : null);
-      for (let index = 0; index < quarters.length; index += 1) {
-        if (own[index] === null || external[index] === null) {
-          continue;
-        }
-        const denominator = own[index] + external[index];
-        own[index] = denominator > 0 ? own[index] * 100 / denominator : 0;
-        external[index] = denominator > 0 ? external[index] * 100 / denominator : 0;
-      }
       const color = safeColor(vendor.color);
       datasets.push({
         label: `${vendor.name} · own vendor`,
@@ -537,7 +529,7 @@
       });
     }
 
-    const options = chartOptions("Share of classified activity (%)", true, true);
+    const options = chartOptions(metricLabel, false, true);
     options.plugins.legend.display = false;
     createOrUpdateChart("platform-chart", "platform-chart", {
       type: "bar",
@@ -800,20 +792,16 @@
       rows.push([
         "quarter", "vendor_id", "vendor", "scope", "metric", "value_unit",
         "own_vendor_count", "external_count", "unknown_count",
-        "own_vendor_share_percent", "external_share_percent",
         "covered_history_commits", "total_history_commits",
       ]);
       for (const quarter of quarters) {
         for (const vendor of vendors) {
           const counts = platformData(quarter, vendor.id, scope, metric);
           const history = rowFor(quarter, vendor.id).platform[scope];
-          const denominator = counts ? counts.vendor + counts.external : 0;
           rows.push([
-            quarter, vendor.id, vendor.name, scope, metric, "count_and_share_percent",
+            quarter, vendor.id, vendor.name, scope, metric, "count",
             counts?.vendor, counts?.external,
             counts?.unknown,
-            counts ? denominator > 0 ? (counts.vendor * 100 / denominator).toFixed(2) : 0 : null,
-            counts ? denominator > 0 ? (counts.external * 100 / denominator).toFixed(2) : 0 : null,
             history.covered_history_commits, history.total_history_commits,
           ]);
         }
