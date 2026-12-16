@@ -353,23 +353,21 @@
       label: `${vendor.name} · ${category}`,
       data: quarters.map((quarter) => {
         const row = rowFor(quarter, vendor.id);
-        return row.contributors > 0
-          ? row.contributor_activity[category] * 100 / row.contributors : null;
+        return row.contributors > 0 ? row.contributor_activity[category] : null;
       }),
       backgroundColor: `${safeColor(vendor.color)}${category === "seldom" ? "80" : ""}`,
       borderColor: safeColor(vendor.color),
       borderWidth: 1,
       stack: vendor.id,
     })));
-    const options = chartOptions("Share of contributors (%)", true, true);
+    const options = chartOptions("Contributors", false, true);
     options.plugins.legend.display = false;
     options.plugins.tooltip.callbacks.label = (context) => {
       const vendor = vendors[Math.floor(context.datasetIndex / 2)];
       const category = context.datasetIndex % 2 === 0 ? "active" : "seldom";
       const row = rowFor(quarters[context.dataIndex], vendor.id);
-      return `${context.dataset.label}: ${context.parsed.y.toFixed(1)}% ` +
-        `(${numberFormat.format(row.contributor_activity[category])} of ` +
-        `${numberFormat.format(row.contributors)} contributors)`;
+      return `${context.dataset.label}: ${numberFormat.format(row.contributor_activity[category])}` +
+        ` of ${numberFormat.format(row.contributors)} contributors`;
     };
     createOrUpdateChart("contributor-activity-chart", "contributor-activity-chart", {
       type: "bar", data: { labels: quarters, datasets }, options,
@@ -824,7 +822,7 @@
       rows.push([
         "quarter", "vendor_id", "vendor", "time_view", "value_unit",
         "contributors", "commits", "merged_prs",
-        "active_contributors", "seldom_contributors", "active_share_percent", "seldom_share_percent",
+        "active_contributors", "seldom_contributors",
       ]);
       for (const [index, quarter] of quarters.entries()) {
         for (const vendor of vendors) {
@@ -836,8 +834,6 @@
             totals.get("commits").get(vendor.id)[index],
             totals.get("prs").get(vendor.id)[index],
             activity.active, activity.seldom,
-            row.contributors > 0 ? activity.active * 100 / row.contributors : null,
-            row.contributors > 0 ? activity.seldom * 100 / row.contributors : null,
           ]);
         }
       }

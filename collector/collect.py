@@ -453,9 +453,9 @@ def aggregate(
 METHODOLOGY = [
     "Contributor activity is classified separately for each vendor and calendar quarter: "
     "active means at least 10 attributed commits; seldom means 1 to 9. The chart shows "
-    "shares of contributor identities, not shares of commits. Contributors are counted "
-    "once per vendor-quarter and may change category between quarters. Zero-contributor "
-    "quarters have no share. The current partial quarter may understate the active share.",
+    "absolute contributor identity counts, not percentages or commit counts. Contributors are "
+    "counted once per vendor-quarter and may change category between quarters. Zero-contributor "
+    "quarters have no bar. The current partial quarter may understate the active count.",
     "Scope: upstream zephyrproject-rtos/zephyr main, from 2022-01-01; no vendor forks, "
     "maintenance branches or external HAL repositories. Merge commits are excluded.",
     "Vendor activity covers the entire repository, not only a vendor's platform. "

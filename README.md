@@ -10,7 +10,7 @@ Public, quarterly contribution activity in upstream Zephyr from January 2022.
 **Dashboard:** https://erwango.github.io/zephyr-vendor-dashboard/
 
 - **Vendor activity:** quarterly counts of distinct contributors, commits and merged PRs
-  throughout Zephyr, plus the share of active versus seldom contributors per vendor.
+  throughout Zephyr, plus active versus seldom contributor counts per vendor.
 - **Platform contributions:** own-vendor versus external contributions to each vendor's
   platform code as absolute counts, aggregated across matching maintainer areas.
 
@@ -33,9 +33,10 @@ Affiliation is evaluated for each contribution, not inferred from a current empl
 
 The contributor activity chart uses **active = 10 or more attributed commits per quarter**
 and **seldom = 1–9**. Classification is independent for each vendor and quarter, using the
-same canonical contributor identities as the contributor count. Bars show contributor
-shares, not commit shares; hover tooltips include counts. Quarters with no contributors
-have no bar. The partial current quarter may understate the share reaching 10 commits.
+same canonical contributor identities as the contributor count. Stacked bars show absolute
+contributor counts, not percentages; hover tooltips include the total contributor count.
+Quarters with no contributors have no bar. The partial current quarter may understate
+the number reaching 10 commits.
 
 Only upstream `main` is measured: no forks, stable branches or separate HAL repositories.
 Merge commits are excluded. Quarters use UTC committer timestamps for commits and
