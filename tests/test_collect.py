@@ -129,6 +129,25 @@ STM32 Platforms (MPU):
 
 
 class AggregationTests(unittest.TestCase):
+    def test_activity_threshold_is_per_vendor_and_quarter(self):
+        commits = (
+            [commit(f"a{i}", "st", "active") for i in range(10)]
+            + [commit(f"b{i}", "st", "nine") for i in range(9)]
+            + [commit("c", "st", "one")]
+            + [commit("d", "st", "active", "2022-Q2")]
+            + [commit("e", "nxp", "active")]
+        )
+        result = aggregate(commits, [], VENDORS, ["2022-Q1", "2022-Q2"])
+        rows = {(row["quarter"], row["vendor"]): row for row in result["rows"]}
+        self.assertEqual(rows["2022-Q1", "st"]["contributor_activity"],
+                         {"active": 1, "seldom": 2})
+        self.assertEqual(rows["2022-Q2", "st"]["contributor_activity"],
+                         {"active": 0, "seldom": 1})
+        self.assertEqual(rows["2022-Q1", "nxp"]["contributor_activity"],
+                         {"active": 0, "seldom": 1})
+        self.assertEqual(rows["2022-Q2", "nxp"]["contributor_activity"],
+                         {"active": 0, "seldom": 0})
+
     def test_contributors_are_unioned_not_summed(self):
         commits = [
             commit("a", "st", "same", "2022-Q1"),

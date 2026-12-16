@@ -12,7 +12,7 @@ import re
 import subprocess
 import sys
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import UTC, datetime
 from email.utils import parseaddr
 from pathlib import Path
@@ -373,6 +373,7 @@ def aggregate(
     rows = {
         (date, vendor["id"]): {
             "quarter": date, "vendor": vendor["id"], "contributors": 0, "commits": 0, "prs": 0,
+            "contributor_activity": {"active": 0, "seldom": 0},
             "platform": {
                 scope: {
                     "commits": empty_contributions(), "prs": empty_contributions(),
@@ -384,6 +385,7 @@ def aggregate(
         for date in quarters for vendor in vendors
     }
     people = defaultdict(set)
+    activity = defaultdict(Counter)
     for commit in commits:
         if commit["quarter"] not in quarters:
             continue
@@ -397,11 +399,16 @@ def aggregate(
         if company is not None:
             rows[date, company]["commits"] += 1
             people[date, company].add(commit["person"])
+            activity[date, company][commit["person"]] += 1
         for scope, platforms in commit["platforms"].items():
             for platform in platforms:
                 rows[date, platform]["platform"][scope]["commits"][category(commit, platform)] += 1
     for key, identities in people.items():
         rows[key]["contributors"] = len(identities)
+        active = sum(count >= 10 for count in activity[key].values())
+        rows[key]["contributor_activity"] = {
+            "active": active, "seldom": len(identities) - active,
+        }
     linked, coverage = link_prs(commits, prs, resolved)
     for pr, contributions in linked:
         date = quarter(pr["mergedAt"])
@@ -444,6 +451,11 @@ def aggregate(
 
 
 METHODOLOGY = [
+    "Contributor activity is classified separately for each vendor and calendar quarter: "
+    "active means at least 10 attributed commits; seldom means 1 to 9. The chart shows "
+    "shares of contributor identities, not shares of commits. Contributors are counted "
+    "once per vendor-quarter and may change category between quarters. Zero-contributor "
+    "quarters have no share. The current partial quarter may understate the active share.",
     "Scope: upstream zephyrproject-rtos/zephyr main, from 2022-01-01; no vendor forks, "
     "maintenance branches or external HAL repositories. Merge commits are excluded.",
     "Vendor activity covers the entire repository, not only a vendor's platform. "
@@ -516,6 +528,14 @@ def validate(data: dict) -> None:
             raise ValueError("Invalid vendor activity counts")
         if not 0 <= row["contributors"] <= row["commits"]:
             raise ValueError("Contributor count exceeds commit count")
+        activity = row["contributor_activity"]
+        if (
+            set(activity) != {"active", "seldom"}
+            or any(type(value) is not int or value < 0 for value in activity.values())
+            or sum(activity.values()) != row["contributors"]
+            or activity["active"] * 10 + activity["seldom"] > row["commits"]
+        ):
+            raise ValueError("Invalid contributor activity counts")
         for scope in row["platform"].values():
             if not 0 <= scope["covered_history_commits"] <= scope["total_history_commits"]:
                 raise ValueError("Invalid platform history coverage")

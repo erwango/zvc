@@ -91,6 +91,12 @@
         throw new Error("The dashboard data contains duplicate contribution rows.");
       }
       rowKeys.add(key);
+      const activity = row.contributor_activity;
+      if (!activity || !isNonnegativeInteger(activity.active) ||
+          !isNonnegativeInteger(activity.seldom) ||
+          activity.active + activity.seldom !== row.contributors) {
+        throw new Error("The dashboard data contains invalid contributor activity counts.");
+      }
       for (const scope of ["mcu", "all"]) {
         const history = row.platform[scope];
         if (!history || !isNonnegativeInteger(history.covered_history_commits) ||
@@ -324,7 +330,50 @@
         description.textContent = `Quarterly ${metric === "prs" ? "merged pull requests" : metric} attributed to each vendor.`;
       }
     }
+    renderContributorActivity(quarters, vendors);
     renderActivityTable(vendors);
+  }
+
+  function renderContributorActivity(quarters, vendors) {
+    const hasChart = Boolean(window.Chart);
+    const isEmpty = !hasChart || vendors.length === 0 || !quarters.some((quarter) =>
+      vendors.some((vendor) => rowFor(quarter, vendor.id).contributors > 0));
+    showChartEmpty("contributor-activity", hasChart
+      ? "No contributors are available for this selection."
+      : "Charts could not load because the Chart.js library is unavailable.", isEmpty);
+    renderVendorLegend(vendors, isEmpty, "contributor-activity-legend",
+      "Solid: active (10+ commits) · lighter: seldom (1–9)");
+    byId("contributor-activity-chart").parentElement.style.minWidth =
+      `${Math.max(0, quarters.length * (vendors.length * 22 + 16))}px`;
+    if (!hasChart || isEmpty) {
+      return;
+    }
+
+    const datasets = vendors.flatMap((vendor) => ["active", "seldom"].map((category) => ({
+      label: `${vendor.name} · ${category}`,
+      data: quarters.map((quarter) => {
+        const row = rowFor(quarter, vendor.id);
+        return row.contributors > 0
+          ? row.contributor_activity[category] * 100 / row.contributors : null;
+      }),
+      backgroundColor: `${safeColor(vendor.color)}${category === "seldom" ? "80" : ""}`,
+      borderColor: safeColor(vendor.color),
+      borderWidth: 1,
+      stack: vendor.id,
+    })));
+    const options = chartOptions("Share of contributors (%)", true, true);
+    options.plugins.legend.display = false;
+    options.plugins.tooltip.callbacks.label = (context) => {
+      const vendor = vendors[Math.floor(context.datasetIndex / 2)];
+      const category = context.datasetIndex % 2 === 0 ? "active" : "seldom";
+      const row = rowFor(quarters[context.dataIndex], vendor.id);
+      return `${context.dataset.label}: ${context.parsed.y.toFixed(1)}% ` +
+        `(${numberFormat.format(row.contributor_activity[category])} of ` +
+        `${numberFormat.format(row.contributors)} contributors)`;
+    };
+    createOrUpdateChart("contributor-activity-chart", "contributor-activity-chart", {
+      type: "bar", data: { labels: quarters, datasets }, options,
+    });
   }
 
   function renderActivityTable(vendors) {
@@ -498,7 +547,7 @@
 
     renderAreaMapping(vendors, scope);
     renderPlatformHistoryCoverage(vendors, quarters, scope);
-    renderPlatformLegend(vendors, isEmpty);
+    renderVendorLegend(vendors, isEmpty, "platform-legend", "Solid: own vendor · lighter: external");
     byId("platform-chart").parentElement.style.minWidth =
       `${Math.max(0, quarters.length * (vendors.length * 22 + 16))}px`;
     if (!hasChart || vendors.length === 0 || quarters.length === 0) {
@@ -538,8 +587,8 @@
     });
   }
 
-  function renderPlatformLegend(vendors, isEmpty) {
-    const legend = byId("platform-legend");
+  function renderVendorLegend(vendors, isEmpty, id, description) {
+    const legend = byId(id);
     legend.replaceChildren();
     if (isEmpty) {
       return;
@@ -553,7 +602,7 @@
       item.append(swatch, document.createTextNode(vendor.name));
       legend.append(item);
     }
-    legend.append(element("span", "platform-legend-item", "Solid: own vendor · lighter: external"));
+    legend.append(element("span", "platform-legend-item", description));
   }
 
   function renderAreaMapping(vendors, scope) {
@@ -775,14 +824,20 @@
       rows.push([
         "quarter", "vendor_id", "vendor", "time_view", "value_unit",
         "contributors", "commits", "merged_prs",
+        "active_contributors", "seldom_contributors", "active_share_percent", "seldom_share_percent",
       ]);
       for (const [index, quarter] of quarters.entries()) {
         for (const vendor of vendors) {
+          const row = rowFor(quarter, vendor.id);
+          const activity = row.contributor_activity;
           rows.push([
             quarter, vendor.id, vendor.name, "quarterly", "count",
             totals.get("contributors").get(vendor.id)[index],
             totals.get("commits").get(vendor.id)[index],
             totals.get("prs").get(vendor.id)[index],
+            activity.active, activity.seldom,
+            row.contributors > 0 ? activity.active * 100 / row.contributors : null,
+            row.contributors > 0 ? activity.seldom * 100 / row.contributors : null,
           ]);
         }
       }
@@ -922,7 +977,7 @@
     cell.colSpan = 4;
     row.append(cell);
     byId("activity-table-body").append(row);
-    for (const id of ["contributors", "commits", "prs"]) {
+    for (const id of ["contributors", "commits", "prs", "contributor-activity"]) {
       byId(`${id}-chart`).hidden = true;
       byId(`${id}-empty`).hidden = false;
       byId(`${id}-empty`).textContent = "Dashboard data is unavailable.";
