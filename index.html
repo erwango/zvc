@@ -105,24 +105,12 @@ SPDX-License-Identifier: Apache-2.0
         <div>
           <h2>Contribution trends</h2>
         </div>
-        <div class="segmented-control" role="group" aria-label="Activity display options">
-          <fieldset class="segmented-fieldset">
-            <legend>Time view</legend>
-            <label><input type="radio" name="activity-time" value="quarterly" checked> Quarterly</label>
-            <label><input type="radio" name="activity-time" value="cumulative"> Cumulative</label>
-          </fieldset>
-          <fieldset class="segmented-fieldset">
-            <legend>Values</legend>
-            <label><input type="radio" name="activity-scale" value="absolute" checked> Absolute</label>
-            <label><input type="radio" name="activity-scale" value="share"> Share</label>
-          </fieldset>
-        </div>
       </div>
 
       <div id="activity-charts" class="chart-grid">
         <article class="chart-card card">
           <h3>Contributors</h3>
-          <p class="chart-description">Canonical author email identities, not guaranteed unique people; shares show vendor participation.</p>
+          <p class="chart-description">Quarterly canonical author email identities, not guaranteed unique people.</p>
           <div class="chart-wrap"><canvas id="contributors-chart" role="img"
             aria-label="Quarterly contributors by vendor"></canvas></div>
           <p id="contributors-empty" class="empty-state" hidden></p>
@@ -182,11 +170,6 @@ SPDX-License-Identifier: Apache-2.0
             <legend>Measure</legend>
             <label><input type="radio" name="platform-metric" value="commits" checked> Commits</label>
             <label><input type="radio" name="platform-metric" value="prs"> Merged PRs</label>
-          </fieldset>
-          <fieldset class="segmented-fieldset">
-            <legend>Values</legend>
-            <label><input type="radio" name="platform-scale" value="absolute" checked> Absolute</label>
-            <label><input type="radio" name="platform-scale" value="share"> 100% share</label>
           </fieldset>
         </div>
       </div>

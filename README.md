@@ -9,9 +9,10 @@ Public, quarterly contribution activity in upstream Zephyr from January 2022.
 
 **Dashboard:** https://erwango.github.io/zephyr-vendor-dashboard/
 
-- **Vendor activity:** distinct contributors, commits and merged PRs throughout Zephyr.
+- **Vendor activity:** quarterly counts of distinct contributors, commits and merged PRs
+  throughout Zephyr.
 - **Platform contributions:** own-vendor versus external contributions to each vendor's
-  platform code, aggregated across matching maintainer areas.
+  platform code as percentage shares, aggregated across matching maintainer areas.
 
 There is no individual leaderboard, external-contributor breakdown or collaboration tab.
 Counts measure activity, not engineering hours, quality or maintenance effort.
@@ -27,7 +28,7 @@ Missing or ambiguous author sign-offs are unknown.
 
 Contributors are canonical Git author email identities, normalized through the checkout's
 `.mailmap` and any verified aliases in the registry. Unresolved aliases can overcount people.
-Selected-period and cumulative contributor counts use unions, not sums of quarters.
+Selected-period contributor counts use unions, not sums of quarters.
 Affiliation is evaluated for each contribution, not inferred from a current employer.
 
 Only upstream `main` is measured: no forks, stable branches or separate HAL repositories.

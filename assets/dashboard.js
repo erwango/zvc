@@ -161,35 +161,11 @@
     return state.data.coverage.pr_complete_quarters.includes(quarter);
   }
 
-  function activityValue(quarter, vendorId, metric, cumulative) {
-    if (metric === "contributors" && cumulative) {
-      return precomputedContributors(quarterFrom.value, quarter, vendorId);
-    }
+  function activityValue(quarter, vendorId, metric) {
     if (metric === "prs" && !prComplete(quarter)) {
       return null;
     }
-    const row = rowFor(quarter, vendorId);
-    if (!row) {
-      return null;
-    }
-    if (!cumulative) {
-      return row[metric];
-    }
-    const last = quarterIndex(quarter);
-    const start = quarterIndex(quarterFrom.value);
-    let sum = 0;
-    for (let index = start; index <= last; index += 1) {
-      const periodQuarter = state.data.quarters[index];
-      if (metric === "prs" && !prComplete(periodQuarter)) {
-        return null;
-      }
-      const periodRow = rowFor(periodQuarter, vendorId);
-      if (!periodRow) {
-        return null;
-      }
-      sum += periodRow[metric];
-    }
-    return sum;
+    return rowFor(quarter, vendorId)?.[metric] ?? null;
   }
 
   function periodValue(vendorId, metric) {
@@ -281,30 +257,11 @@
     empty.textContent = isEmpty ? text : "";
   }
 
-  function chartShare(values, quarterIndexValue, vendorCount) {
-    const denominator = vendorCount.reduce((sum, vendor) => {
-      const value = values.get(vendor.id)[quarterIndexValue];
-      return value === null ? sum : sum + value;
-    }, 0);
-    for (const vendor of vendorCount) {
-      const vendorValues = values.get(vendor.id);
-      if (vendorValues[quarterIndexValue] === null) {
-        continue;
-      }
-      vendorValues[quarterIndexValue] = denominator === 0
-        ? 0
-        : vendorValues[quarterIndexValue] * 100 / denominator;
-    }
-  }
-
-  function renderActivityChart(metric, title, chartId, emptyId, quarters, vendors, cumulative, share) {
+  function renderActivityChart(metric, title, chartId, quarters, vendors) {
     const values = new Map(vendors.map((vendor) => [
       vendor.id,
-      quarters.map((quarter) => activityValue(quarter, vendor.id, metric, cumulative)),
+      quarters.map((quarter) => activityValue(quarter, vendor.id, metric)),
     ]));
-    if (share) {
-      quarters.forEach((quarter, index) => chartShare(values, index, vendors));
-    }
     const anyValue = [...values.values()].some((series) =>
       series.some((value) => value !== null && value !== undefined));
     const hasChart = Boolean(window.Chart);
@@ -336,11 +293,11 @@
       type: "line",
       data: { labels: quarters, datasets },
       options: {
-        ...chartOptions(share ? "Vendor participation (%)" : title, share, false),
+        ...chartOptions(title, false, false),
         plugins: {
-          ...chartOptions(title, share, false).plugins,
+          ...chartOptions(title, false, false).plugins,
           legend: {
-            ...chartOptions(title, share, false).plugins.legend,
+            ...chartOptions(title, false, false).plugins.legend,
             display: true,
           },
         },
@@ -354,26 +311,17 @@
     }
     const quarters = selectedRange();
     const vendors = selectedVendors();
-    const cumulative = document.querySelector('input[name="activity-time"]:checked').value === "cumulative";
-    const share = document.querySelector('input[name="activity-scale"]:checked').value === "share";
-    const periodTitle = cumulative ? "Cumulative from selected start" : "Quarterly";
-
-    renderActivityChart("contributors", "Contributors", "contributors-chart", "contributors-empty",
-      quarters, vendors, cumulative, share);
-    renderActivityChart("commits", "Commits", "commits-chart", "commits-empty",
-      quarters, vendors, cumulative, share);
-    renderActivityChart("prs", "Merged pull requests", "prs-chart", "prs-empty",
-      quarters, vendors, cumulative, share);
+    renderActivityChart("contributors", "Contributors", "contributors-chart", quarters, vendors);
+    renderActivityChart("commits", "Commits", "commits-chart", quarters, vendors);
+    renderActivityChart("prs", "Merged pull requests", "prs-chart", quarters, vendors);
     for (const metric of ["contributors", "commits", "prs"]) {
       const heading = byId(`${metric}-chart`).closest(".chart-card").querySelector("h3");
       heading.textContent = metric === "prs" ? "Merged pull requests" : metric[0].toUpperCase() + metric.slice(1);
       const description = heading.nextElementSibling;
-      if (metric === "contributors" && cumulative) {
-        description.textContent = `Canonical email identities from ${quarterFrom.value}, precomputed not summed; not guaranteed unique people. Shares show vendor participation.`;
-      } else if (metric === "contributors") {
-        description.textContent = "Canonical author email identities, not guaranteed unique people; shares show vendor participation.";
+      if (metric === "contributors") {
+        description.textContent = "Quarterly canonical author email identities, not guaranteed unique people.";
       } else {
-        description.textContent = `${periodTitle} ${metric === "prs" ? "merged pull requests" : metric} attributed to each vendor.`;
+        description.textContent = `Quarterly ${metric === "prs" ? "merged pull requests" : metric} attributed to each vendor.`;
       }
     }
     renderActivityTable(vendors);
@@ -513,7 +461,6 @@
     const vendors = selectedVendors();
     const metric = document.querySelector('input[name="platform-metric"]:checked').value;
     const scope = document.querySelector('input[name="platform-scope"]:checked').value;
-    const share = document.querySelector('input[name="platform-scale"]:checked').value === "share";
     const metricLabel = metric === "prs" ? "Merged PRs" : "Commits";
     byId("platform-chart-heading").textContent = `${metricLabel} by platform vendor`;
     byId("unknown-description").textContent =
@@ -563,15 +510,13 @@
       const counts = dataByVendor.get(vendor.id);
       const own = counts.map((item) => item ? item.vendor : null);
       const external = counts.map((item) => item ? item.external : null);
-      if (share) {
-        for (let index = 0; index < quarters.length; index += 1) {
-          if (own[index] === null || external[index] === null) {
-            continue;
-          }
-          const denominator = (own[index] || 0) + (external[index] || 0);
-          own[index] = denominator > 0 ? own[index] * 100 / denominator : 0;
-          external[index] = denominator > 0 ? external[index] * 100 / denominator : 0;
+      for (let index = 0; index < quarters.length; index += 1) {
+        if (own[index] === null || external[index] === null) {
+          continue;
         }
+        const denominator = own[index] + external[index];
+        own[index] = denominator > 0 ? own[index] * 100 / denominator : 0;
+        external[index] = denominator > 0 ? external[index] * 100 / denominator : 0;
       }
       const color = safeColor(vendor.color);
       datasets.push({
@@ -592,7 +537,7 @@
       });
     }
 
-    const options = chartOptions(share ? "Share of classified activity (%)" : metricLabel, share, true);
+    const options = chartOptions("Share of classified activity (%)", true, true);
     options.plugins.legend.display = false;
     createOrUpdateChart("platform-chart", "platform-chart", {
       type: "bar",
@@ -829,19 +774,12 @@
     const quarters = selectedRange();
     let rows = [];
     if (state.activeTab === "activity") {
-      const cumulative = document.querySelector('input[name="activity-time"]:checked').value === "cumulative";
-      const share = document.querySelector('input[name="activity-scale"]:checked').value === "share";
       const metrics = ["contributors", "commits", "prs"];
       const totals = new Map(metrics.map((metric) => [
         metric,
         new Map(vendors.map((vendor) => [vendor.id,
-          quarters.map((quarter) => activityValue(quarter, vendor.id, metric, cumulative))])),
+          quarters.map((quarter) => activityValue(quarter, vendor.id, metric))])),
       ]));
-      if (share) {
-        for (const metric of metrics) {
-          quarters.forEach((quarter, index) => chartShare(totals.get(metric), index, vendors));
-        }
-      }
       rows.push([
         "quarter", "vendor_id", "vendor", "time_view", "value_unit",
         "contributors", "commits", "merged_prs",
@@ -849,8 +787,7 @@
       for (const [index, quarter] of quarters.entries()) {
         for (const vendor of vendors) {
           rows.push([
-            quarter, vendor.id, vendor.name, cumulative ? "cumulative_from_start" : "quarterly",
-            share ? "vendor_participation_share_percent" : "count",
+            quarter, vendor.id, vendor.name, "quarterly", "count",
             totals.get("contributors").get(vendor.id)[index],
             totals.get("commits").get(vendor.id)[index],
             totals.get("prs").get(vendor.id)[index],
@@ -860,7 +797,6 @@
     } else {
       const metric = document.querySelector('input[name="platform-metric"]:checked').value;
       const scope = document.querySelector('input[name="platform-scope"]:checked').value;
-      const share = document.querySelector('input[name="platform-scale"]:checked').value === "share";
       rows.push([
         "quarter", "vendor_id", "vendor", "scope", "metric", "value_unit",
         "own_vendor_count", "external_count", "unknown_count",
@@ -873,7 +809,7 @@
           const history = rowFor(quarter, vendor.id).platform[scope];
           const denominator = counts ? counts.vendor + counts.external : 0;
           rows.push([
-            quarter, vendor.id, vendor.name, scope, metric, share ? "count_and_share_percent" : "count",
+            quarter, vendor.id, vendor.name, scope, metric, "count_and_share_percent",
             counts?.vendor, counts?.external,
             counts?.unknown,
             counts ? denominator > 0 ? (counts.vendor * 100 / denominator).toFixed(2) : 0 : null,
@@ -948,10 +884,7 @@
       renderActivity();
       renderPlatform();
     });
-    document.querySelectorAll('input[name="activity-time"], input[name="activity-scale"]').forEach((input) => {
-      input.addEventListener("change", renderActivity);
-    });
-    document.querySelectorAll('input[name="platform-metric"], input[name="platform-scale"], input[name="platform-scope"]').forEach((input) => {
+    document.querySelectorAll('input[name="platform-metric"], input[name="platform-scope"]').forEach((input) => {
       input.addEventListener("change", renderPlatform);
     });
 
