@@ -131,8 +131,8 @@ STM32 Platforms (MPU):
 class AggregationTests(unittest.TestCase):
     def test_activity_threshold_is_per_vendor_and_quarter(self):
         commits = (
-            [commit(f"a{i}", "st", "active") for i in range(10)]
-            + [commit(f"b{i}", "st", "nine") for i in range(9)]
+            [commit(f"a{i}", "st", "active") for i in range(8)]
+            + [commit(f"b{i}", "st", "seven") for i in range(7)]
             + [commit("c", "st", "one")]
             + [commit("d", "st", "active", "2022-Q2")]
             + [commit("e", "nxp", "active")]

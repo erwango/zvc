@@ -31,12 +31,12 @@ Contributors are canonical Git author email identities, normalized through the c
 Selected-period contributor counts use unions, not sums of quarters.
 Affiliation is evaluated for each contribution, not inferred from a current employer.
 
-The contributor activity chart uses **frequent = 10 or more attributed commits per quarter**
-and **occasional = 1–9**. Classification is independent for each vendor and quarter, using the
+The contributor activity chart uses **frequent = 8 or more attributed commits per quarter**
+and **occasional = 1–7**. Classification is independent for each vendor and quarter, using the
 same canonical contributor identities as the contributor count. Stacked bars show absolute
 contributor counts, not percentages; hover tooltips include the total contributor count.
 Quarters with no contributors have no bar. The partial current quarter may understate
-the number reaching 10 commits.
+the number reaching 8 commits.
 
 Contributor activity and platform chart tooltips keep both categories on one vendor
 row, sorted by decreasing vendor total. Popups sit beside the hovered quarter;

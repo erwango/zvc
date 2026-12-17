@@ -22,6 +22,7 @@ import yaml
 from collector.github import atomic_json, fetch_associations, fetch_prs
 
 START = "2022-01-01T00:00:00Z"
+FREQUENT_COMMIT_THRESHOLD = 8
 SIGNOFF = re.compile(r"^Signed-off-by:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -405,7 +406,7 @@ def aggregate(
                 rows[date, platform]["platform"][scope]["commits"][category(commit, platform)] += 1
     for key, identities in people.items():
         rows[key]["contributors"] = len(identities)
-        active = sum(count >= 10 for count in activity[key].values())
+        active = sum(count >= FREQUENT_COMMIT_THRESHOLD for count in activity[key].values())
         rows[key]["contributor_activity"] = {
             "active": active, "seldom": len(identities) - active,
         }
@@ -452,7 +453,7 @@ def aggregate(
 
 METHODOLOGY = [
     "Contributor activity is classified separately for each vendor and calendar quarter: "
-    "frequent means at least 10 attributed commits; occasional means 1 to 9. The chart shows "
+    "frequent means at least 8 attributed commits; occasional means 1 to 7. The chart shows "
     "absolute contributor identity counts, not percentages or commit counts. Contributors are "
     "counted once per vendor-quarter and may change category between quarters. Zero-contributor "
     "quarters have no bar. The current partial quarter may understate the frequent count.",
@@ -532,7 +533,7 @@ def validate(data: dict) -> None:
             set(activity) != {"active", "seldom"}
             or any(type(value) is not int or value < 0 for value in activity.values())
             or sum(activity.values()) != row["contributors"]
-            or activity["active"] * 10 + activity["seldom"] > row["commits"]
+            or activity["active"] * FREQUENT_COMMIT_THRESHOLD + activity["seldom"] > row["commits"]
         ):
             raise ValueError("Invalid contributor activity counts")
         for scope in row["platform"].values():

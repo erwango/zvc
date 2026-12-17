@@ -419,7 +419,7 @@
       ? "No contributors are available for this selection."
       : "Charts could not load because the Chart.js library is unavailable.", isEmpty);
     renderVendorLegend(vendors, isEmpty, "contributor-activity-legend",
-      "Solid: frequent (10+ commits) · lighter: occasional (1–9)");
+      "Solid: frequent (8+ commits) · lighter: occasional (1–7)");
     byId("contributor-activity-chart").parentElement.style.minWidth =
       `${Math.max(0, quarters.length * (vendors.length * 22 + 16))}px`;
     if (!hasChart || isEmpty) {
