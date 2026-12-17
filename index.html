@@ -24,10 +24,10 @@ SPDX-License-Identifier: Apache-2.0
           <span>Vendor contribution dashboard</span>
         </span>
       </a>
-      <a class="workflow-link" href="https://github.com/erwango/zephyr-vendor-dashboard/actions/workflows/refresh.yml">
+      <a class="workflow-link" href="https://github.com/erwango/zvc/actions/workflows/refresh.yml">
         <span class="workflow-label">Public data refresh</span>
         <img
-          src="https://github.com/erwango/zephyr-vendor-dashboard/actions/workflows/refresh.yml/badge.svg"
+          src="https://github.com/erwango/zvc/actions/workflows/refresh.yml/badge.svg"
           alt="Refresh workflow status"
           width="125"
           height="20">
@@ -116,10 +116,10 @@ SPDX-License-Identifier: Apache-2.0
           <p id="contributors-empty" class="empty-state" hidden></p>
         </article>
         <article class="chart-card card">
-          <h3>Active versus seldom contributors</h3>
+          <h3>Frequent versus occasional contributors</h3>
           <p class="chart-description">
-            Number of each vendor's quarterly contributors: active = 10+ commits;
-            seldom = 1–9 commits. The partial current quarter may understate the active count.
+            Number of each vendor's quarterly contributors: frequent = 10+ commits;
+            occasional = 1–9 commits. The partial current quarter may understate the frequent count.
             No contributors means no bar. Hover for counts.
           </p>
           <div id="contributor-activity-legend" class="platform-legend"
@@ -127,7 +127,7 @@ SPDX-License-Identifier: Apache-2.0
           <div class="platform-chart-scroll" role="region"
             aria-label="Scrollable contributor activity chart" tabindex="0">
             <div class="chart-wrap platform-chart-wrap"><canvas id="contributor-activity-chart"
-              role="img" aria-label="Active and seldom contributor counts per vendor and quarter"></canvas></div>
+              role="img" aria-label="Frequent and occasional contributor counts per vendor and quarter"></canvas></div>
           </div>
           <p id="contributor-activity-empty" class="empty-state" hidden></p>
         </article>
@@ -203,8 +203,8 @@ SPDX-License-Identifier: Apache-2.0
       </div>
 
       <p class="context-note platform-caveat">
-        Amounts with unknown affiliation are excluded from both series and shown separately
-        below. A merged pull request with a mixed platform footprint may count in both the
+        Amounts with unknown affiliation are excluded from both series and retained in CSV exports.
+        A merged pull request with a mixed platform footprint may count in both the
         vendor and external series.
       </p>
       <p id="platform-pr-coverage" class="context-note pr-coverage">
@@ -235,18 +235,11 @@ SPDX-License-Identifier: Apache-2.0
         <p id="platform-empty" class="empty-state" hidden></p>
       </article>
 
-      <section class="coverage-grid" aria-label="Platform contribution notes">
-        <article class="coverage-card card">
-          <p class="eyebrow">Not classified</p>
-          <h3 id="unknown-total">—</h3>
-          <p id="unknown-description">Unknown contribution amounts in the selected range.</p>
-        </article>
-        <article class="coverage-card card">
-          <p class="eyebrow">Area mapping</p>
-          <div id="area-mapping" class="area-mapping">
-            <span class="loading-copy">Loading area mappings…</span>
-          </div>
-        </article>
+      <section class="area-mapping-card card" aria-label="Area mapping">
+        <p class="eyebrow">Area mapping</p>
+        <div id="area-mapping" class="area-mapping">
+          <span class="loading-copy">Loading area mappings…</span>
+        </div>
       </section>
     </section>
 

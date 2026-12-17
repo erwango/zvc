@@ -11,27 +11,55 @@ function dashboard(viewportWidth = 1000) {
   const nodes = new Map();
   function node(tag) {
     return {
-      tag, children: [], style: {},
+      tag, children: [], style: {}, handlers: {}, parentElement: { style: {} },
       set id(value) { nodes.set(value, this); },
       setAttribute() {},
+      addEventListener(type, handler) { this.handlers[type] = handler; },
+      click() {},
+      remove() {},
       append(...children) { this.children.push(...children); },
       replaceChildren(...children) { this.children = children; },
       getBoundingClientRect() { return { width: 320, height: 180 }; },
     };
   }
+  const html = readFileSync(join(__dirname, "../index.html"), "utf8");
+  for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) {
+    nodes.set(id, node("div"));
+  }
+  const controls = { metric: { value: "commits" }, scope: node("input") };
+  controls.scope.value = "mcu";
   const document = {
     getElementById: (id) => nodes.get(id),
     createElement: node,
     createTextNode: (text) => ({ textContent: text }),
     body: node("body"),
     documentElement: { clientWidth: viewportWidth, clientHeight: 700 },
+    addEventListener() {},
+    querySelector(selector) {
+      return selector.includes("platform-scope") ? controls.scope : controls.metric;
+    },
+    querySelectorAll(selector) {
+      return selector.includes("platform-scope") ? [controls.scope] : [];
+    },
   };
+  nodes.get("vendor-options").querySelectorAll = () => vendors.map(({ id }) => ({ value: id }));
+  class Chart {
+    constructor(canvas, config) { Object.assign(this, config); }
+    update() {}
+  }
   const source = readFileSync(join(__dirname, "../assets/dashboard.js"), "utf8")
     .replace("  start();",
-      "  globalThis.api = {state, groupedTooltipOptions, renderAreaMapping};");
-  const context = vm.createContext({ document, Intl });
+      "  globalThis.api = {state, groupedTooltipOptions, renderAreaMapping, renderPlatform, renderContributorActivity, installEvents, downloadCsv};");
+  const downloads = [];
+  const context = vm.createContext({
+    document, Intl, Blob, window: { Chart, addEventListener() {} },
+    URL: {
+      createObjectURL(blob) { downloads.push(blob); return "blob:test"; },
+      revokeObjectURL() {},
+    },
+  });
   vm.runInContext(source, context);
-  return { ...context.api, nodes, node };
+  return { ...context.api, nodes, node, controls, downloads };
 }
 
 const vendors = [
@@ -101,4 +129,63 @@ test("area mapping excludes MPU areas only in MCU-focused scope", () => {
   api.renderAreaMapping([vendors[0]], "all");
   assert.deepEqual(container.children.map((child) => child.textContent),
     ["ST: STM32 MCU", "ST: STM32 MPU · MPU"]);
+});
+
+test("scope changes drive the platform chart and area mapping in the same direction", () => {
+  const api = dashboard();
+  api.nodes.get("quarter-from").value = "2026-Q3";
+  api.nodes.get("quarter-to").value = "2026-Q3";
+  api.state.data = {
+    quarters: ["2026-Q3"], vendors, coverage: { pr_complete_quarters: ["2026-Q3"] },
+    platform_areas: Object.fromEntries(vendors.map(({ id }) => [id, [
+      { name: "MCU", mpu: false }, { name: "MPU", mpu: true },
+    ]])),
+    rows: vendors.map(({ id }) => ({
+      quarter: "2026-Q3", vendor: id,
+      platform: Object.fromEntries([["mcu", 1], ["all", 4]].map(([scope, count]) => [scope, {
+        covered_history_commits: 1, total_history_commits: 1,
+        commits: { vendor: count, external: 2, unknown: 3 },
+      }])),
+    })),
+  };
+  api.installEvents();
+  for (const [scope, count, areas] of [["mcu", 1, 2], ["all", 4, 4], ["mcu", 1, 2]]) {
+    api.controls.scope.value = scope;
+    api.controls.scope.handlers.change();
+    assert.equal(api.state.charts["platform-chart"].data.datasets[0].data[0], count);
+    assert.equal(api.nodes.get("area-mapping").children.length, areas);
+  }
+});
+
+test("contributor chart labels use frequent and occasional with unchanged counts", () => {
+  const api = dashboard();
+  api.nodes.get("contributor-activity-chart").parentElement = { style: {} };
+  api.state.data = {
+    rows: vendors.map(({ id }) => ({
+      quarter: "2026-Q3", vendor: id, contributors: 3,
+      contributor_activity: { active: 1, seldom: 2 },
+    })),
+  };
+  api.renderContributorActivity(["2026-Q3"], vendors);
+  const datasets = api.state.charts["contributor-activity-chart"].data.datasets;
+  assert.deepEqual(Array.from(datasets, ({ label, data }) => [label, ...data]),
+    [["ST · Frequent", 1], ["ST · Occasional", 2],
+      ["NXP · Frequent", 1], ["NXP · Occasional", 2]]);
+});
+
+test("activity CSV uses renamed categories and preserves pending PRs as empty", async () => {
+  const api = dashboard();
+  api.nodes.get("quarter-from").value = "2026-Q3";
+  api.nodes.get("quarter-to").value = "2026-Q3";
+  api.state.data = {
+    quarters: ["2026-Q3"], vendors, coverage: { pr_complete_quarters: [] },
+    rows: vendors.map(({ id }) => ({
+      quarter: "2026-Q3", vendor: id, contributors: 3, commits: 12, prs: 4,
+      contributor_activity: { active: 1, seldom: 2 },
+    })),
+  };
+  api.downloadCsv();
+  const lines = (await api.downloads[0].text()).trim().split("\r\n");
+  assert.ok(lines[0].endsWith('"frequent_contributors","occasional_contributors"'));
+  assert.equal(lines[1], '"2026-Q3","st","ST","quarterly","count","3","12","","1","2"');
 });

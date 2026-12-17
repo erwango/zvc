@@ -7,10 +7,10 @@ SPDX-License-Identifier: Apache-2.0
 
 Public, quarterly contribution activity in upstream Zephyr from January 2022.
 
-**Dashboard:** https://erwango.github.io/zephyr-vendor-dashboard/
+**Dashboard:** https://erwango.github.io/zvc/
 
 - **Vendor activity:** quarterly counts of distinct contributors, commits and merged PRs
-  throughout Zephyr, plus active versus seldom contributor counts per vendor.
+  throughout Zephyr, plus frequent versus occasional contributor counts per vendor.
 - **Platform contributions:** own-vendor versus external contributions to each vendor's
   platform code as absolute counts, aggregated across matching maintainer areas.
 
@@ -31,8 +31,8 @@ Contributors are canonical Git author email identities, normalized through the c
 Selected-period contributor counts use unions, not sums of quarters.
 Affiliation is evaluated for each contribution, not inferred from a current employer.
 
-The contributor activity chart uses **active = 10 or more attributed commits per quarter**
-and **seldom = 1–9**. Classification is independent for each vendor and quarter, using the
+The contributor activity chart uses **frequent = 10 or more attributed commits per quarter**
+and **occasional = 1–9**. Classification is independent for each vendor and quarter, using the
 same canonical contributor identities as the contributor count. Stacked bars show absolute
 contributor counts, not percentages; hover tooltips include the total contributor count.
 Quarters with no contributors have no bar. The partial current quarter may understate
@@ -59,7 +59,8 @@ an applicable filter existed.
 The MCU-focused view excludes explicitly named MPU, R-Car, RZ and TI K3 areas.
 Legacy areas combining MCU and MPU code remain mixed; it is not a strict MCU-only filter.
 The all-platform view includes all mapped areas. The area mapping card lists only historical
-areas included in the selected scope and vendors.
+areas included in the selected scope and vendors. A visible checked radio identifies the
+selected scope.
 
 Zephyr's linear rebase merges are resolved from each PR's merge endpoint and commit
 count. Ambiguous ranges are verified against GitHub's per-commit PR associations,
@@ -68,7 +69,7 @@ are excluded and reported. PR counts are a **lower bound**, not an assertion of 
 commit-to-PR provenance. Mixed-vendor PRs count once per participating vendor.
 For platform metrics, only the PR's commits touching that platform establish affiliation.
 A mixed PR can count in both own-vendor and external series.
-Unknown contributions are shown as a coverage note, not added to the external series.
+Unknown platform contributions remain in the data and CSV exports, not in the plotted series.
 
 GitHub searches are partitioned below the 1,000-result cap and paginated completely.
 Completed calendar months are cached; the current month is refreshed. Run a clean

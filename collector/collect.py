@@ -452,10 +452,10 @@ def aggregate(
 
 METHODOLOGY = [
     "Contributor activity is classified separately for each vendor and calendar quarter: "
-    "active means at least 10 attributed commits; seldom means 1 to 9. The chart shows "
+    "frequent means at least 10 attributed commits; occasional means 1 to 9. The chart shows "
     "absolute contributor identity counts, not percentages or commit counts. Contributors are "
     "counted once per vendor-quarter and may change category between quarters. Zero-contributor "
-    "quarters have no bar. The current partial quarter may understate the active count.",
+    "quarters have no bar. The current partial quarter may understate the frequent count.",
     "Scope: upstream zephyrproject-rtos/zephyr main, from 2022-01-01; no vendor forks, "
     "maintenance branches or external HAL repositories. Merge commits are excluded.",
     "Vendor activity covers the entire repository, not only a vendor's platform. "
@@ -467,7 +467,7 @@ METHODOLOGY = [
     "including personal email, are external; affiliation cannot be inferred beyond the sign-off.",
     "Contributors are distinct canonical Git author email identities, using the checkout's "
     ".mailmap and any configured verified aliases. Unresolved aliases may overcount people. "
-    "Selected-period and cumulative contributor counts are set unions, never sums of quarters. "
+    "Selected-period contributor counts are set unions, never sums of quarters. "
     "A person changing affiliation can appear under multiple vendors.",
     "Calendar quarters use UTC. Commits use committer timestamps; PRs use mergedAt. "
     "Current-quarter values are partial and must not be compared as a completed quarter.",
@@ -495,8 +495,7 @@ METHODOLOGY = [
     "vendor and external. Vendor and platform totals must not be summed as unique PR totals.",
     "External means a matched author sign-off not belonging to the platform's vendor, "
     "including other companies and other MCU vendors. Unknown sign-offs are excluded from "
-    "the two plotted platform series and reported separately. Percentages use plotted "
-    "participation counts, not all contributions.",
+    "the two plotted platform series and retained in the data and CSV exports.",
     "These are contribution-activity metrics, not engineering hours, quality, review effort "
     "or a ranking of vendor support. Only aggregates are published; no email directory "
     "or individual leaderboard is exported.",

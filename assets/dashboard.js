@@ -196,7 +196,7 @@
     return value === null || value === undefined ? "Not available" : numberFormat.format(value);
   }
 
-  function chartOptions(label, percentage, stacked) {
+  function chartOptions(label, stacked) {
     const axisText = "#687b90";
     return {
       responsive: true,
@@ -212,8 +212,7 @@
           callbacks: {
             label(context) {
               const value = context.parsed.y;
-              return `${context.dataset.label}: ${percentage && value !== null
-                ? `${value.toFixed(1)}%` : formatValue(value)}`;
+              return `${context.dataset.label}: ${formatValue(value)}`;
             },
           },
         },
@@ -227,12 +226,11 @@
         y: {
           stacked,
           beginAtZero: true,
-          max: percentage ? 100 : undefined,
           grid: { color: "#eaf0f4" },
           ticks: {
             color: axisText,
             callback(value) {
-              return percentage ? `${value}%` : numberFormat.format(value);
+              return numberFormat.format(value);
             },
           },
           title: { display: true, text: label, color: axisText, font: { weight: "600" } },
@@ -385,16 +383,7 @@
     createOrUpdateChart(chartId, chartId, {
       type: "line",
       data: { labels: quarters, datasets },
-      options: {
-        ...chartOptions(title, false, false),
-        plugins: {
-          ...chartOptions(title, false, false).plugins,
-          legend: {
-            ...chartOptions(title, false, false).plugins.legend,
-            display: true,
-          },
-        },
-      },
+      options: chartOptions(title, false),
     });
   }
 
@@ -430,15 +419,16 @@
       ? "No contributors are available for this selection."
       : "Charts could not load because the Chart.js library is unavailable.", isEmpty);
     renderVendorLegend(vendors, isEmpty, "contributor-activity-legend",
-      "Solid: active (10+ commits) · lighter: seldom (1–9)");
+      "Solid: frequent (10+ commits) · lighter: occasional (1–9)");
     byId("contributor-activity-chart").parentElement.style.minWidth =
       `${Math.max(0, quarters.length * (vendors.length * 22 + 16))}px`;
     if (!hasChart || isEmpty) {
       return;
     }
 
-    const datasets = vendors.flatMap((vendor) => ["active", "seldom"].map((category) => ({
-      label: `${vendor.name} · ${category}`,
+    const categories = [["active", "Frequent"], ["seldom", "Occasional"]];
+    const datasets = vendors.flatMap((vendor) => categories.map(([category, label]) => ({
+      label: `${vendor.name} · ${label}`,
       data: quarters.map((quarter) => {
         const row = rowFor(quarter, vendor.id);
         return row.contributors > 0 ? row.contributor_activity[category] : null;
@@ -448,10 +438,10 @@
       borderWidth: 1,
       stack: vendor.id,
     })));
-    const options = chartOptions("Contributors", false, true);
+    const options = chartOptions("Contributors", true);
     options.plugins.legend.display = false;
     options.plugins.tooltip = groupedTooltipOptions(
-      quarters, vendors, [["active", "Active"], ["seldom", "Seldom"]],
+      quarters, vendors, categories,
       (quarter, vendorId) => rowFor(quarter, vendorId).contributor_activity,
     );
     createOrUpdateChart("contributor-activity-chart", "contributor-activity-chart", {
@@ -596,10 +586,6 @@
     const scope = document.querySelector('input[name="platform-scope"]:checked').value;
     const metricLabel = metric === "prs" ? "Merged PRs" : "Commits";
     byId("platform-chart-heading").textContent = `${metricLabel} by platform vendor`;
-    byId("unknown-description").textContent =
-      `Unknown affiliation ${metric === "prs" ? "merged PRs" : "commits"} in covered history only; partial coverage makes this a lower bound.`;
-
-    let unknown = 0;
     let coveredPeriods = 0;
     const dataByVendor = new Map();
     for (const vendor of vendors) {
@@ -607,15 +593,11 @@
       dataByVendor.set(vendor.id, records);
       for (const counts of records) {
         if (counts) {
-          unknown += counts.unknown;
           coveredPeriods += 1;
         }
       }
     }
     const pendingPrPeriod = metric === "prs" && quarters.some((quarter) => !prComplete(quarter));
-    byId("unknown-total").textContent = coveredPeriods > 0 && !pendingPrPeriod
-      ? numberFormat.format(unknown) : "Unavailable";
-
     const hasValues = coveredPeriods > 0;
     const hasChart = Boolean(window.Chart);
     const isEmpty = vendors.length === 0 || quarters.length === 0 || !hasValues || !hasChart;
@@ -662,7 +644,7 @@
       });
     }
 
-    const options = chartOptions(metricLabel, false, true);
+    const options = chartOptions(metricLabel, true);
     options.plugins.legend.display = false;
     options.plugins.tooltip = groupedTooltipOptions(
       quarters, vendors, [["vendor", "Own vendor"], ["external", "External"]],
@@ -906,26 +888,20 @@
     const quarters = selectedRange();
     let rows = [];
     if (state.activeTab === "activity") {
-      const metrics = ["contributors", "commits", "prs"];
-      const totals = new Map(metrics.map((metric) => [
-        metric,
-        new Map(vendors.map((vendor) => [vendor.id,
-          quarters.map((quarter) => activityValue(quarter, vendor.id, metric))])),
-      ]));
       rows.push([
         "quarter", "vendor_id", "vendor", "time_view", "value_unit",
         "contributors", "commits", "merged_prs",
-        "active_contributors", "seldom_contributors",
+        "frequent_contributors", "occasional_contributors",
       ]);
-      for (const [index, quarter] of quarters.entries()) {
+      for (const quarter of quarters) {
         for (const vendor of vendors) {
           const row = rowFor(quarter, vendor.id);
           const activity = row.contributor_activity;
           rows.push([
             quarter, vendor.id, vendor.name, "quarterly", "count",
-            totals.get("contributors").get(vendor.id)[index],
-            totals.get("commits").get(vendor.id)[index],
-            totals.get("prs").get(vendor.id)[index],
+            activityValue(quarter, vendor.id, "contributors"),
+            activityValue(quarter, vendor.id, "commits"),
+            activityValue(quarter, vendor.id, "prs"),
             activity.active, activity.seldom,
           ]);
         }
