@@ -12,7 +12,8 @@ Public, quarterly contribution activity in upstream Zephyr from January 2022.
 - **Vendor activity:** quarterly counts of distinct contributors, commits and merged PRs
   throughout Zephyr, plus frequent versus occasional contributor counts per vendor.
 - **Platform contributions:** own-vendor versus external contributions to each vendor's
-  platform code as absolute counts, aggregated across matching maintainer areas.
+  platform code as absolute counts, aggregated across all matching maintainer areas. The
+  chart can show either series or both; both are shown by default.
 
 There is no individual leaderboard, external-contributor breakdown or collaboration tab.
 Counts measure activity, not engineering hours, quality or maintenance effort.
@@ -56,11 +57,9 @@ intervals are not covered, rather than zero contributions. Partially covered qua
 show only the classified activity; coverage is measured in repository commits while
 an applicable filter existed.
 
-The MCU-focused view excludes explicitly named MPU, R-Car, RZ and TI K3 areas.
-Legacy areas combining MCU and MPU code remain mixed; it is not a strict MCU-only filter.
-The all-platform view includes all mapped areas. The area mapping card lists only historical
-areas included in the selected scope and vendors. A visible checked radio identifies the
-selected scope.
+Platform contributions include all mapped areas, including areas explicitly designated
+as MPU, R-Car, RZ or TI K3. The area mapping card lists the mapped areas for the selected
+vendors and can be expanded when needed.
 
 Zephyr's linear rebase merges are resolved from each PR's merge endpoint and commit
 count. Ambiguous ranges are verified against GitHub's per-commit PR associations,

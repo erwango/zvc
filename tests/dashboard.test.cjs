@@ -26,8 +26,10 @@ function dashboard(viewportWidth = 1000) {
   for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) {
     nodes.set(id, node("div"));
   }
-  const controls = { metric: { value: "commits" }, scope: node("input") };
-  controls.scope.value = "mcu";
+  const controls = {
+    metric: Object.assign(node("input"), { value: "commits" }),
+    series: Object.assign(node("input"), { value: "both" }),
+  };
   const document = {
     getElementById: (id) => nodes.get(id),
     createElement: node,
@@ -36,10 +38,13 @@ function dashboard(viewportWidth = 1000) {
     documentElement: { clientWidth: viewportWidth, clientHeight: 700 },
     addEventListener() {},
     querySelector(selector) {
-      return selector.includes("platform-scope") ? controls.scope : controls.metric;
+      return selector.includes("platform-series") ? controls.series : controls.metric;
     },
     querySelectorAll(selector) {
-      return selector.includes("platform-scope") ? [controls.scope] : [];
+      return [
+        ...(selector.includes("platform-metric") ? [controls.metric] : []),
+        ...(selector.includes("platform-series") ? [controls.series] : []),
+      ];
     },
   };
   nodes.get("vendor-options").querySelectorAll = () => vendors.map(({ id }) => ({ value: id }));
@@ -117,21 +122,19 @@ test("tooltips stay beside the quarter or below the chart when neither side fits
   assert.equal(right.popup.hidden, true);
 });
 
-test("area mapping excludes MPU areas only in MCU-focused scope", () => {
+test("area mapping includes MPU areas by default", () => {
   const api = dashboard();
   const container = api.node("div");
   api.nodes.set("area-mapping", container);
   api.state.data = { platform_areas: { st: [
     { name: "STM32 MCU", mpu: false }, { name: "STM32 MPU", mpu: true },
   ] } };
-  api.renderAreaMapping([vendors[0]], "mcu");
-  assert.deepEqual(container.children.map((child) => child.textContent), ["ST: STM32 MCU"]);
-  api.renderAreaMapping([vendors[0]], "all");
+  api.renderAreaMapping([vendors[0]]);
   assert.deepEqual(container.children.map((child) => child.textContent),
     ["ST: STM32 MCU", "ST: STM32 MPU · MPU"]);
 });
 
-test("scope changes drive the platform chart and area mapping in the same direction", () => {
+test("platform chart defaults to both series and can show either series alone", () => {
   const api = dashboard();
   api.nodes.get("quarter-from").value = "2026-Q3";
   api.nodes.get("quarter-to").value = "2026-Q3";
@@ -149,12 +152,55 @@ test("scope changes drive the platform chart and area mapping in the same direct
     })),
   };
   api.installEvents();
-  for (const [scope, count, areas] of [["mcu", 1, 2], ["all", 4, 4], ["mcu", 1, 2]]) {
-    api.controls.scope.value = scope;
-    api.controls.scope.handlers.change();
-    assert.equal(api.state.charts["platform-chart"].data.datasets[0].data[0], count);
-    assert.equal(api.nodes.get("area-mapping").children.length, areas);
-  }
+  api.renderPlatform();
+  let datasets = api.state.charts["platform-chart"].data.datasets;
+  assert.deepEqual(Array.from(datasets, ({ hidden }) => Boolean(hidden)),
+    [false, false, false, false]);
+  assert.equal(datasets[0].data[0], 4);
+  assert.equal(api.nodes.get("area-mapping").children.length, 4);
+
+  const tooltipHeadings = (indices) => {
+    const tooltip = api.state.charts["platform-chart"].options.plugins.tooltip;
+    tooltip.external({
+      chart: {
+        width: 1000, height: 440,
+        canvas: {
+          getBoundingClientRect: () => ({ left: 0, top: 100, width: 1000, height: 440 }),
+          closest: () => ({ after() {} }),
+        },
+        getDatasetMeta: (index) => ({ data: [{ x: 200 + index * 10, width: 8 }] }),
+      },
+      tooltip: {
+        opacity: 1, caretY: 200,
+        dataPoints: indices.map((datasetIndex) => ({ datasetIndex, dataIndex: 0 })),
+      },
+    });
+    return api.nodes.get("grouped-chart-tooltip").children[1].children[0].children[0].children
+      .map((cell) => cell.textContent);
+  };
+  assert.deepEqual(tooltipHeadings([0, 1, 2, 3]),
+    ["Vendor", "Own vendor", "External", "Total"]);
+
+  api.controls.series.value = "own";
+  api.controls.series.handlers.change();
+  datasets = api.state.charts["platform-chart"].data.datasets;
+  assert.deepEqual(Array.from(datasets, ({ hidden }) => Boolean(hidden)),
+    [false, true, false, true]);
+  assert.deepEqual(tooltipHeadings([0, 2]), ["Vendor", "Own vendor", "Total"]);
+
+  api.controls.series.value = "external";
+  api.controls.series.handlers.change();
+  datasets = api.state.charts["platform-chart"].data.datasets;
+  assert.deepEqual(Array.from(datasets, ({ hidden }) => Boolean(hidden)),
+    [true, false, true, false]);
+  assert.deepEqual(tooltipHeadings([1, 3]), ["Vendor", "External", "Total"]);
+});
+
+test("platform scope selector is removed and area mapping is collapsible", () => {
+  const html = readFileSync(join(__dirname, "../index.html"), "utf8");
+  assert.doesNotMatch(html, /name="platform-scope"/);
+  assert.match(html, /<details class="area-mapping-card card">/);
+  assert.match(html, /name="platform-series" value="both" checked/);
 });
 
 test("contributor chart labels use frequent and occasional with unchanged counts", () => {

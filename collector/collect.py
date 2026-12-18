@@ -483,9 +483,8 @@ METHODOLOGY = [
     "those intervals is unclassified, not guessed from a later or earlier snapshot. These "
     "commits remain in vendor-wide activity; excluded platform commits and invalid revisions "
     "are published in coverage.",
-    "MCU-focused scope excludes only explicitly MPU-designated areas (MPU, R-Car, RZ, TI K3). "
-    "Legacy combined MCU/MPU areas cannot be separated by these ownership filters and remain "
-    "included. All-platform scope includes every mapped area.",
+    "Platform contribution counts include every mapped area, including explicitly "
+    "MPU-designated areas such as MPU, R-Car, RZ and TI K3.",
     "Merged PRs targeting main are fetched through GitHub search, split below its 1000-result "
     "limit. Zephyr uses linear rebase merges: mergeCommit and commits.totalCount locate the "
     "corresponding main-history range. Ambiguous ranges are verified using GitHub's per-commit "

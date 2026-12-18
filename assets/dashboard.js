@@ -502,12 +502,12 @@
     }
   }
 
-  function platformData(quarter, vendorId, scope, metric) {
+  function platformData(quarter, vendorId, metric) {
     if (metric === "prs" && !prComplete(quarter)) {
       return null;
     }
     const row = rowFor(quarter, vendorId);
-    const history = row && row.platform[scope];
+    const history = row && row.platform.all;
     return history && history.covered_history_commits > 0 ? history[metric] : null;
   }
 
@@ -530,7 +530,7 @@
     return ranges.join(", ");
   }
 
-  function renderPlatformHistoryCoverage(vendors, quarters, scope) {
+  function renderPlatformHistoryCoverage(vendors, quarters) {
     const container = byId("platform-range-coverage");
     container.replaceChildren();
     if (vendors.length === 0 || quarters.length === 0) {
@@ -540,7 +540,7 @@
 
     const items = [];
     for (const vendor of vendors) {
-      const history = (quarter) => rowFor(quarter, vendor.id).platform[scope];
+      const history = (quarter) => rowFor(quarter, vendor.id).platform.all;
       let covered = 0;
       let total = 0;
       for (const quarter of quarters) {
@@ -583,13 +583,19 @@
     const quarters = selectedRange();
     const vendors = selectedVendors();
     const metric = document.querySelector('input[name="platform-metric"]:checked').value;
-    const scope = document.querySelector('input[name="platform-scope"]:checked').value;
+    const series = document.querySelector('input[name="platform-series"]:checked').value;
+    const showOwn = series !== "external";
+    const showExternal = series !== "own";
+    const categories = [
+      ...(showOwn ? [["vendor", "Own vendor"]] : []),
+      ...(showExternal ? [["external", "External"]] : []),
+    ];
     const metricLabel = metric === "prs" ? "Merged PRs" : "Commits";
     byId("platform-chart-heading").textContent = `${metricLabel} by platform vendor`;
     let coveredPeriods = 0;
     const dataByVendor = new Map();
     for (const vendor of vendors) {
-      const records = quarters.map((quarter) => platformData(quarter, vendor.id, scope, metric));
+      const records = quarters.map((quarter) => platformData(quarter, vendor.id, metric));
       dataByVendor.set(vendor.id, records);
       for (const counts of records) {
         if (counts) {
@@ -611,9 +617,12 @@
     }
     byId("platform-empty").textContent = isEmpty ? emptyMessage : "";
 
-    renderAreaMapping(vendors, scope);
-    renderPlatformHistoryCoverage(vendors, quarters, scope);
-    renderVendorLegend(vendors, isEmpty, "platform-legend", "Solid: own vendor · lighter: external");
+    renderAreaMapping(vendors);
+    renderPlatformHistoryCoverage(vendors, quarters);
+    const legendDescription = showOwn && showExternal
+      ? "Solid: own vendor · lighter: external"
+      : showOwn ? "Own vendor" : "External";
+    renderVendorLegend(vendors, isEmpty, "platform-legend", legendDescription);
     byId("platform-chart").parentElement.style.minWidth =
       `${Math.max(0, quarters.length * (vendors.length * 22 + 16))}px`;
     if (!hasChart || vendors.length === 0 || quarters.length === 0) {
@@ -633,6 +642,7 @@
         borderColor: color,
         borderWidth: 1,
         stack: vendor.id,
+        hidden: !showOwn,
       });
       datasets.push({
         label: `${vendor.name} · external`,
@@ -641,14 +651,15 @@
         borderColor: color,
         borderWidth: 1,
         stack: vendor.id,
+        hidden: !showExternal,
       });
     }
 
     const options = chartOptions(metricLabel, true);
     options.plugins.legend.display = false;
     options.plugins.tooltip = groupedTooltipOptions(
-      quarters, vendors, [["vendor", "Own vendor"], ["external", "External"]],
-      (quarter, vendorId) => platformData(quarter, vendorId, scope, metric),
+      quarters, vendors, categories,
+      (quarter, vendorId) => platformData(quarter, vendorId, metric),
     );
     createOrUpdateChart("platform-chart", "platform-chart", {
       type: "bar",
@@ -675,7 +686,7 @@
     legend.append(element("span", "platform-legend-item", description));
   }
 
-  function renderAreaMapping(vendors, scope) {
+  function renderAreaMapping(vendors) {
     const container = byId("area-mapping");
     container.replaceChildren();
     let shown = 0;
@@ -683,9 +694,6 @@
       const areas = state.data.platform_areas[vendor.id] || [];
       for (const area of areas) {
         if (!area || typeof area.name !== "string") {
-          continue;
-        }
-        if (scope === "mcu" && area.mpu === true) {
           continue;
         }
         const chip = element("span", `area-chip${area.mpu === true ? " is-mpu" : ""}`,
@@ -908,7 +916,7 @@
       }
     } else {
       const metric = document.querySelector('input[name="platform-metric"]:checked').value;
-      const scope = document.querySelector('input[name="platform-scope"]:checked').value;
+      const scope = "all";
       rows.push([
         "quarter", "vendor_id", "vendor", "scope", "metric", "value_unit",
         "own_vendor_count", "external_count", "unknown_count",
@@ -916,7 +924,7 @@
       ]);
       for (const quarter of quarters) {
         for (const vendor of vendors) {
-          const counts = platformData(quarter, vendor.id, scope, metric);
+          const counts = platformData(quarter, vendor.id, metric);
           const history = rowFor(quarter, vendor.id).platform[scope];
           rows.push([
             quarter, vendor.id, vendor.name, scope, metric, "count",
@@ -994,7 +1002,7 @@
       renderActivity();
       renderPlatform();
     });
-    document.querySelectorAll('input[name="platform-metric"], input[name="platform-scope"]').forEach((input) => {
+    document.querySelectorAll('input[name="platform-metric"], input[name="platform-series"]').forEach((input) => {
       input.addEventListener("change", renderPlatform);
     });
 

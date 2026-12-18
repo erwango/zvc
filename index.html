@@ -181,25 +181,19 @@ SPDX-License-Identifier: Apache-2.0
           <p class="eyebrow">Platform contributions</p>
           <h2>Who contributes to vendor platforms?</h2>
         </div>
-        <div class="segmented-control" role="group" aria-label="Platform display options">
+        <div class="segmented-control" role="group" aria-label="Platform chart options">
           <fieldset class="segmented-fieldset">
             <legend>Measure</legend>
             <label><input type="radio" name="platform-metric" value="commits" checked> Commits</label>
             <label><input type="radio" name="platform-metric" value="prs"> Merged PRs</label>
           </fieldset>
+          <fieldset class="segmented-fieldset">
+            <legend>Contributions</legend>
+            <label><input type="radio" name="platform-series" value="own"> Own vendor</label>
+            <label><input type="radio" name="platform-series" value="external"> External</label>
+            <label><input type="radio" name="platform-series" value="both" checked> Both</label>
+          </fieldset>
         </div>
-      </div>
-
-      <div class="scope-row">
-        <fieldset class="scope-control">
-          <legend>Platform scope</legend>
-          <label><input type="radio" name="platform-scope" value="mcu" checked> MCU-focused</label>
-          <label><input type="radio" name="platform-scope" value="all"> All platforms</label>
-        </fieldset>
-        <p class="context-note">
-          MCU-focused excludes only areas explicitly mapped as MPU. Legacy or broad area
-          labels may still include MPUs; see the area mapping below.
-        </p>
       </div>
 
       <p class="context-note platform-caveat">
@@ -224,7 +218,7 @@ SPDX-License-Identifier: Apache-2.0
         <div class="section-heading">
           <div>
             <h3 id="platform-chart-heading">Commits by platform vendor</h3>
-            <p class="chart-description">Vendor-owned and external activity by quarter.</p>
+            <p class="chart-description">All mapped areas. Choose own-vendor contributions, external contributions, or both.</p>
           </div>
         </div>
         <div id="platform-legend" class="platform-legend" aria-label="Platform chart legend"></div>
@@ -235,12 +229,12 @@ SPDX-License-Identifier: Apache-2.0
         <p id="platform-empty" class="empty-state" hidden></p>
       </article>
 
-      <section class="area-mapping-card card" aria-label="Area mapping">
-        <p class="eyebrow">Area mapping</p>
+      <details class="area-mapping-card card">
+        <summary>Area mapping</summary>
         <div id="area-mapping" class="area-mapping">
           <span class="loading-copy">Loading area mappings…</span>
         </div>
-      </section>
+      </details>
     </section>
 
     <details class="methodology card">
